@@ -1,0 +1,15 @@
+name: x86 kernel
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y nasm gcc-multilib qemu-system-x86
+      - run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milos-os
+          path: build/milos.img

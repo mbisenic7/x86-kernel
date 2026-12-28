@@ -1,0 +1,37 @@
+QEMU 10.0.13, GCC 14, 32 MiB guest
+$ make test
+QEMU="qemu-system-i386" python3 tests/boot.py
+
+MilosOS  /  i386
+paging on  |  PIT 100 Hz  |  3 tasks
+Type help for commands.
+mos> ready in 0.972s
+help
+help  ps  ticks  mem  test  bench  clear  halt
+mos> mem
+frames free: 3008 / 3072
+heap free: 262128 bytes   largest: 262128
+mos> test
+PASS frames, split, coalesce, bounds
+mos> bench
+8192 allocation/free pairs, guest TSC delta: 6773910
+mos> mem
+frames free: 3008 / 3072
+heap free: 262128 bytes   largest: 262128
+mos> ps
+0 shell
+1 counter A: 6
+2 counter B: 6
+mos> ps
+0 shell
+1 counter A: 12
+2 counter B: 12
+mos> nonsense
+unknown command, try help
+mos> tx<backspace> <backspace>icks
+45 ticks @ 100 Hz
+mos>
+PASS serial shell, scheduler and heap
+QEMU="qemu-system-i386" python3 tests/keyboard.py
+
+PASS PS/2 input
