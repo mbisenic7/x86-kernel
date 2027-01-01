@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WheelLab | Test replay</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:3vw;background:#08111c;color:#f2f6fc;font:16px system-ui,sans-serif}
+header,nav,.controls,dl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+h1{margin:0;font-size:32px;letter-spacing:-1.5px}small,dt{color:#9cb1ca;font:13px monospace}
+dl{justify-content:space-between;background:#101c29;border-radius:14px;padding:20px;gap:18px}
+dd{margin:6px 0 0;font:600 clamp(17px,2vw,25px) monospace}
+#mode{color:#60e1d2}#mode.fault{color:#ffa58d}figure{margin:0;position:relative}
+svg{display:block;width:100%}#cursor{position:absolute;top:14%;height:77%;width:2px;background:white;pointer-events:none}
+.controls{margin:14px 0 24px}input{flex:1;accent-color:#60e1d2;min-width:100px}
+button{font:inherit;font-size:14px;border:1px solid #39536f;border-radius:8px;background:#101c29;color:white;padding:10px 16px;cursor:pointer}
+button:hover{border-color:#60e1d2}#play{background:#60e1d2;color:#08111c;min-width:84px;font-weight:bold}p{color:#bbccdf;line-height:1.6;max-width:74ch}
+</style>
+<header><h1>WheelLab</h1><small>SIMULATION / 100 Hz / 9 s</small></header>
+<dl><div><dt>Time</dt><dd id="t"></dd></div><div><dt>Mode</dt><dd id="mode"></dd></div><div><dt>Target</dt><dd id="target"></dd></div><div><dt>Encoder</dt><dd id="speed"></dd></div><div><dt>Drive</dt><dd id="drive"></dd></div></dl>
+<figure>@CHART@<div id="cursor"></div></figure>
+<div class="controls"><button id="play">Play</button><input type="range" id="seek" aria-label="Sample" min="0" max="899" value="0"></div>
+<nav aria-label="Jump to event"><button data-ms="1000">Load step</button><button data-ms="3000">Wheel jam</button><button data-ms="3200">Stall trip</button><button data-ms="4010">Reverse</button><button data-ms="5800">Timeout</button><button data-ms="8010">Sensor fault</button></nav>
+<p id="note"></p>
+<script>
+const samples=@ROWS@;
+const el=id=>document.getElementById(id), seek=el('seek'), play=el('play');
+let raf=0,start=0;
+function render(i){
+ const [ms,goal,v,d,state,load,jam]=samples[i];
+ seek.value=i;
+ el('t').textContent=(ms/1000).toFixed(2)+' s';
+ el('target').textContent=goal+' rpm';el('speed').textContent=v+' rpm';
+ el('drive').textContent=(d/10).toFixed(1)+'%';el('mode').textContent=state.toUpperCase();
+ el('mode').className=['idle','run'].includes(state)?'':'fault';
+ el('cursor').style.left=(76+ms/9)/11.2+'%';
+ el('note').textContent=({
+  timeout:'The last reverse command is 300 ms old or older. Drive is zero while the wheel coasts.',
+  sensor:'A single impossible encoder jump trips the controller. The fault stays latched even after the readings recover.',
+  stall:'The encoder showed no motion for 20 consecutive driven samples. Removing the jam cannot restart the wheel.',
+  idle:'The fault has been acknowledged at rest. A new motion command is still required.'
+ })[state] || (jam?'The simulated wheel is locked. The controller is counting stationary samples under drive.':load?'A 60 rpm load step reduces speed. Integral feedback raises duty to recover the target.':goal<0?'The wheel reverses. Command updates stop at 5.50 s.':'The controller combines feed-forward with proportional and integral feedback.');
+}
+function pause(){cancelAnimationFrame(raf);raf=0;play.textContent='Play'}
+function frame(now){const i=Math.max(0,Math.floor((now-start)/10));render(Math.min(i,899));if(i>=899)pause();else raf=requestAnimationFrame(frame)}
+play.onclick=()=>{if(raf)return pause();start=performance.now()-(+seek.value===899?0:+seek.value*10);play.textContent='Pause';raf=requestAnimationFrame(frame)};
+seek.oninput=()=>{pause();render(+seek.value)};
+document.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{pause();render(+b.dataset.ms/10-1)});
+render(0);
+</script></html>

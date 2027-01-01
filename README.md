@@ -4,6 +4,10 @@ A 32-bit x86 teaching kernel with its own 512-byte BIOS bootloader. Boot it in Q
 
 ![Live VGA console captured from QEMU](docs/console.png)
 
+## Wheel control in QEMU
+
+[WheelLab](WheelLab/) is a standalone C firmware exercise with a 100 Hz control loop, serial commands and an interactive replay of a wheel jam, command timeout and encoder glitch. It boots independently of the kernel below.
+
 ## Try it on a Mac
 
 With Homebrew installed, open Terminal in this folder and run the following.
